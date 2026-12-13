@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <title>SliderField: Fast Dense Sliders via Gaussian Random Fields</title>
+  <meta name="description" content="SliderField renders dense image and video sliders with about four to five times fewer model calls by sampling all frames jointly and filling skipped network calls with a Gaussian random field. Training-free.">
+  <meta property="og:title" content="SliderField: Fast Dense Sliders via Gaussian Random Fields">
+  <meta property="og:description" content="Training-free acceleration of dense sliders: sample all strengths jointly, compute the network where a Gaussian random field is most uncertain, and krige the rest.">
+  <meta property="og:type" content="website">
+  <meta name="citation_title" content="SliderField: Fast Dense Sliders via Gaussian Random Fields">
+  <!-- PLACEHOLDER (citation metadata): add one line per author, and the PDF link, once known:
+  <meta name="citation_author" content="Lastname, Firstname">
+  <meta name="citation_pdf_url" content="https://arxiv.org/pdf/XXXX.XXXXX">
+  -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230e1215'/%3E%3Cpath d='M8 2.5L13.5 8L8 13.5L2.5 8Z' fill='%23c9a96a'/%3E%3C/svg%3E">
+</head>
+
+<body>
+
+<nav class="navbar sf-nav fixed-top" id="nav">
+  <a class="navbar-brand" href="#top">SliderField</a>
+  <button class="sf-toggler" id="navToggle" aria-label="Menu" aria-expanded="false"><i class="fas fa-bars"></i></button>
+  <div class="sf-menu ml-auto">
+    <ul class="navbar-nav flex-row flex-wrap">
+      <li class="nav-item"><a class="nav-link" href="#demo">Demo</a></li>
+      <li class="nav-item"><a class="nav-link" href="#abstract">Abstract</a></li>
+      <li class="nav-item"><a class="nav-link" href="#method">Method</a></li>
+      <li class="nav-item"><a class="nav-link" href="#viewer">Viewer</a></li>
+      <li class="nav-item"><a class="nav-link" href="#results">Results</a></li>
+      <li class="nav-item"><a class="nav-link" href="#bibtex">BibTeX</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="container hero text-center" id="top">
+  <h1 class="paper-title">
+    <span class="t-name">SliderField</span>
+    <span class="t-sub">Fast Dense Sliders via Gaussian Random Fields</span>
+  </h1>
+
+  <!-- AUTHORS ============================================================================================
+       PLACEHOLDER: replace the names, links and affiliation numbers below (and the BibTeX entry further down).
+       Example of a linked author:  <a href="https://example.com">Firstname Lastname</a><sup>1</sup>
+  ===================================================================================================== -->
+  <div class="author-block">
+    Author One<sup>1</sup>, &nbsp;
+    Author Two<sup>2</sup>, &nbsp;
+    Author Three<sup>1,2</sup>
+  </div>
+  <div class="affiliation-block">
+    <sup>1</sup>Affiliation One &nbsp;&nbsp; <sup>2</sup>Affiliation Two
+  </div>
+  <!-- /AUTHORS ========================================================================================== -->
+
+  <div class="link-row">
+    <!-- PLACEHOLDER: arXiv identifier (two links) -->
+    <a class="btn btn-resource" href="https://arxiv.org/pdf/XXXX.XXXXX" target="_blank" rel="noopener"><i class="fas fa-file-pdf"></i> Paper</a>
+    <a class="btn btn-resource" href="https://arxiv.org/abs/XXXX.XXXXX" target="_blank" rel="noopener"><i class="far fa-file-lines"></i> arXiv</a>
+    <span class="btn btn-resource is-soon" aria-disabled="true" title="Code will be released"><i class="fab fa-github"></i> Code (coming soon)</span>
+    <a class="btn btn-resource" href="#viewer"><i class="fas fa-sliders"></i> Interactive results</a>
+  </div>
+</header>
+
+<!-- ================================================================ TEASER -->
+<section class="container teaser" id="demo">
+  <div class="teaser-card" id="teaser">
+    <div class="edit-line"><span class="tag">GRAG 24-step</span> <q>Let ivy, moss and tall grass overgrow the wooden barn and the motorbike.</q></div>
+    <div class="t-compare text-center mb-2">
+      <span class="mini-label d-inline-block mr-2">Right panel:</span>
+      <div class="seg wrap-sm" id="tSeg" role="group" aria-label="Method in the right panel">
+        <button type="button" data-m="sf" class="on">SliderField (ours)</button><button type="button" data-m="cache">Step cache (FreqCa)</button><button type="button" data-m="blend">Keyframes + latent blend</button>
+      </div>
+    </div>
+    <div class="strength-ctl t-strength">
+      <span class="lbl">Edit strength</span>
+      <div class="range-wrap"><input type="range" class="sfr" id="tRange" aria-label="Edit strength"><div class="ticks" id="tTicks"></div></div>
+      <span class="out" id="tOut"></span>
+    </div>
+    <div class="t-grid">
+      <div class="t-col" data-side="left">
+        <div class="t-head"><span class="t-name">Full slider</span><span class="t-calls" data-calls></span></div>
+        <div class="frame" data-frame></div>
+      </div>
+      <div class="t-col" data-side="right">
+        <div class="t-head"><span class="t-name" data-name>SliderField (ours)</span><span class="t-calls" data-calls></span></div>
+        <div class="frame" data-frame></div>
+      </div>
+    </div>
+    <div class="t-grid">
+      <div class="t-under" data-side="left">
+        <div class="callmap-wrap"><div class="mini-label"><span class="nm-long">Model calls: strength &times; denoising step</span><span class="nm-short">Calls: strength &times; step</span></div><canvas class="callmap" data-callmap></canvas></div>
+        <div><div class="mini-label"><span class="nm-long">Crop at native resolution</span><span class="nm-short">Native-pixel crop</span></div><canvas class="zoomc" data-zoom></canvas></div>
+      </div>
+      <div class="t-under" data-side="right">
+        <div class="callmap-wrap"><div class="mini-label"><span class="nm-long">Model calls: strength &times; denoising step</span><span class="nm-short">Calls: strength &times; step</span></div><canvas class="callmap" data-callmap></canvas></div>
+        <div><div class="mini-label"><span class="nm-long">Crop at native resolution</span><span class="nm-short">Native-pixel crop</span></div><canvas class="zoomc" data-zoom></canvas></div>
+      </div>
+    </div>
+    <div class="cm-legend justify-content-center" id="tLegend"></div>
+    <p class="caption mb-2">
+      <b>A dense slider at about 4× fewer model calls.</b> The full slider samples each of the 21 strengths separately, so every
+      cell of the strength-by-step grid costs a network call (two with classifier-free guidance). SliderField samples all
+      frames jointly, runs the network on about a quarter of the cells and predicts the others (orange) with a Gaussian
+      random field, and stays close to the full slider. Switch the right panel to a step cache or to keyframe blending at the same cost;
+      click a frame to move the zoom. Illustration on a stock photo (credits below).
+    </p>
+  </div>
+</section>
+
+<!-- ================================================================ ABSTRACT -->
+<section class="container" id="abstract">
+  <div class="narrow">
+    <h2 class="sec-title">Abstract</h2>
+    <div class="abstract-box">
+      <p>
+        Dense sliders give a user fine-grained continuous control of the strength of an edit, such as the age of a face or the
+        speed of a motion in a video. Existing slider methods, however, render every strength as a separate generation, which
+        makes a slider many times more expensive than a single edit. We observe that this computation is highly redundant: the
+        frames of a slider differ only in the strength, and the velocity predicted by the network varies smoothly along the
+        strength as well as along the denoising steps. Slider acceleration thus becomes a problem on a strength-by-step grid, in
+        which one has to decide which cells to compute with the network and how to predict the rest.
+      </p>
+      <p>
+        We present <b>SliderField</b>, a training-free method that answers both questions with a Gaussian random field fitted
+        during sampling: the field predicts the velocities of the skipped cells from the computed ones, and its uncertainty
+        determines where the network is run next. We evaluate SliderField on image and video models, on sliders with one and
+        two attributes, and on samplers with 4 to 50 steps. At four to five times fewer model calls, its result stays 3.5 to 27
+        times closer to the fully computed slider than that of the best step-caching method at the same cost, and, compared
+        with simple frame interpolation between keyframes, it reduces the double exposures that appear when a slider changes
+        geometry or content. In a human study, participants preferred SliderField over the accelerated baselines overall.
+      </p>
+    </div>
+    <ul class="highlight-list">
+      <li><b>Training-free and model-agnostic.</b> SliderField only reads the network's outputs, so it needs no training, no
+        extra network and no knowledge of how the strength enters the model; one configuration serves all six settings.</li>
+      <li><b>Both axes of a slider.</b> Step caches reuse a frame's own earlier steps; keyframe interpolation blends finished
+        frames. SliderField shares computation across strengths <em>and</em> steps while the frames are still being denoised.</li>
+      <li><b>Six settings, five slider mechanisms</b>: image editing with GRAG (8 and 24 steps) and UniSlider (4 steps), depth of
+        field with Bokeh Diffusion, two-attribute face grids with SliderEdit, and video with TokenDial.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================================================================ METHOD -->
+<section class="container" id="method">
+  <h2 class="sec-title">Method</h2>
+  <div class="narrow">
+    <p class="text-justify">
+      A slider of <i>N</i> frames sampled with <i>T</i> denoising steps costs <i>N</i>&nbsp;&times;&nbsp;<i>T</i> model calls when
+      every strength is rendered separately. But the frames share their inputs and initial noise and differ only in the
+      strength, and the velocity predicted by the network changes smoothly along the strength, just as it does along the
+      steps (left): neighboring strengths differ by only 2&ndash;5% in relative L<sub>1</sub>, no more than neighboring steps.
+      SliderField therefore denoises all frames in one sampling loop and models their velocities as a Gaussian random field
+      over strength and step. At each step it <b>places</b> the step's network calls on the frames that most reduce the field's
+      uncertainty, <b>fits</b> the field to the velocities computed in the last few steps, and <b>fills</b> every skipped cell
+      with its kriging prediction, a weighted sum of computed velocities (right). The sampler update is unchanged, and the
+      field is refit during sampling to the slider at hand.
+    </p>
+  </div>
+  <div class="row justify-content-center mt-4">
+    <div class="col-md-6 col-lg-5 mb-4">
+      <div class="fig-well pad"><img src="assets/img/smoothness.webp" width="1500" height="1120" loading="lazy" alt="Slider velocities change smoothly along the strength: principal components, relative L1 changes and correlation decay."></div>
+      <p class="caption"><b>Slider velocities change smoothly along the strength.</b> A: velocities of one depth-of-field slider
+        (6 steps &times; 11 strengths) on their top two principal components. B: relative L<sub>1</sub> change between two
+        network outputs: neighboring strengths differ no more than neighboring steps, and much less than the two ends of a
+        slider or two unrelated sliders. C: after removing each step's affine trend, the correlation decays smoothly with the
+        distance in strength.</p>
+    </div>
+    <div class="col-md-6 col-lg-5 mb-4">
+      <div class="fig-well pad"><img src="assets/img/method.webp" width="1500" height="1381" loading="lazy" alt="SliderField at denoising step k: placement, fit and fill on the strength-by-step grid."></div>
+      <p class="caption"><b>SliderField at denoising step <i>k</i>.</b> (1) Placement: greedily choose the frames that most
+        reduce the fill uncertainty and run the network on them. (2) Fit: refit the field to the computed cells of steps
+        <i>k</i>&minus;2 to <i>k</i>. (3) Fill: predict each skipped cell as a weighted sum of computed ones. Simplified run on
+        a real slider.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ VIEWER -->
+<section class="container-wide" id="viewer">
+  <h2 class="sec-title">Interactive comparison</h2>
+  <p class="lead-note">Sliders of all six settings at the main speed-up of the paper (test sliders, plus two marked
+    illustrations). Choose a setting and a slider, drag
+    the strength, and compare the full slider with SliderField, the best matched step cache and keyframes + latent blend at
+    the same budget.</p>
+  <div class="viewer" id="vw">
+    <div class="tabs" id="vTabs" role="tablist" aria-label="Setting"></div>
+    <div class="setting-info" id="vInfo"></div>
+    <div class="pills" id="vPills" aria-label="Slider"></div>
+    <div class="slider-title" id="vTitle"></div>
+    <div class="slider-badges" id="vBadges"></div>
+    <div class="ctlbar" id="vCtl">
+      <div id="vRanges"></div>
+      <div class="ctl-tools">
+        <button type="button" class="toggle" id="vFlicker" aria-pressed="false" title="Alternate every panel with the full slider (A/B)"><i class="fas fa-repeat"></i> A/B flicker vs full slider</button>
+        <span>Zoom</span>
+        <div class="seg" id="vZoom" role="group" aria-label="Zoom factor"><button type="button" data-z="1">1&times;</button><button type="button" data-z="2" class="on">2&times;</button><button type="button" data-z="4">4&times;</button></div>
+        <button type="button" class="toggle d-none" id="vPlay" aria-pressed="true"><i class="fas fa-pause"></i> Pause</button>
+        <span class="ml-auto d-none d-md-inline">Click a frame to move the zoom box.</span>
+      </div>
+    </div>
+    <div class="panels" id="vPanels"></div>
+    <noscript><p class="viewer-note">The interactive viewer needs JavaScript.</p></noscript>
+    <p class="viewer-note" id="vNote">
+      All panels show the same strength, generated from the same inputs and initial noise. <b>Model calls</b> count every
+      network evaluation of the whole slider; <b>DreamSim</b> is the mean distance to the full slider over this slider's
+      frames (lower is closer). <span style="color:var(--blend)">&#9670;</span> on the strength axis marks the keyframes that the
+      latent-blend baseline computes in full; between them it blends the keyframes' latents after sampling. The zoom shows the
+      red box with nearest-neighbour upsampling (2&times;: one image pixel = 2&times;2 screen pixels). Frames are stored at
+      native resolution as high-quality WebP (video as H.264), so every panel carries the same mild compression.
+      <span id="vFoot"></span>
+    </p>
+  </div>
+</section>
+
+<!-- ================================================================ RESULTS -->
+<section class="container" id="results">
+  <h2 class="sec-title">Results</h2>
+  <div class="narrow">
+    <p class="text-justify">
+      <b>Per-frame acceleration drifts from the full slider.</b> At the same number of model calls, the best step cache has
+      3.5&ndash;27&times; the DreamSim distance of SliderField in the five settings in which a cache reaches the main speed-up,
+      and the gap grows with the speed-up, since a cache only has a frame's own trajectory to draw on.
+      <b>Keyframe interpolation produces mixing artifacts.</b> When the content changes between two keyframes, a blended frame
+      superimposes them, with double edges and see-through objects; the judge flags the latent blend and RIFE at least as often
+      as SliderField in every setting. SliderField keeps the image quality of the full slider and lies on the lower-left
+      Pareto frontier of fidelity and artifacts in all six settings.
+    </p>
+  </div>
+  <div class="fig-well pad mt-3"><img src="assets/img/results_speedup.webp" width="2600" height="1082" loading="lazy" alt="Fidelity, artifacts and speed-up for all six settings."></div>
+  <p class="caption"><b>Fidelity, artifacts and speed-up.</b> A: at the main speed-up of each setting (rows of the table below),
+    mean DreamSim to the full slider against &Delta;Artifact, the artifact rate minus the full slider's. B: mean DreamSim
+    against the speed-up in model calls, every configuration at its measured speed-up (bars: 95% slider-bootstrap intervals;
+    gray: other caches). Fewer steps on Depth of field (DreamSim &gt; .12) is omitted in both.</p>
+
+  <h3 class="sub-title text-center">Results at the main speed-up of each setting</h3>
+  <!-- TABLE:main (generated from the paper's main table; printed numbers) -->
+<div class="table-pair">
+<div class="tbl-wrap"><table class="res"><thead><tr><th>Method</th><th>Wall&uarr;</th><th class="vsep">DS&darr;</th><th>Worst&darr;</th><th>PSNR&uarr;</th><th class="vsep">&Delta;Artif.&darr;</th><th>PQ&uarr;</th></tr></thead><tbody>
+<tr class="grp"><td colspan="7">GRAG 8-step, 4&times;</td></tr>
+<tr><td>Full slider</td><td>1.00&times;</td><td colspan="3" class="vsep"><i>reference</i></td><td class="vsep">0</td><td>6.06</td></tr>
+<tr><td>FreqCa</td><td>3.33&times;</td><td class="vsep">.0327</td><td>.078</td><td>25.29</td><td class="vsep">+12.4</td><td>5.62</td></tr>
+<tr><td>Fewer steps</td><td>3.34&times;</td><td class="vsep">.0305</td><td>.074</td><td>26.19</td><td class="vsep"><u>+10.2</u></td><td><u>5.78</u></td></tr>
+<tr><td>KF + blend</td><td><u>3.44</u>&times;</td><td class="vsep"><u>.0119</u></td><td>.072</td><td><u>30.10</u></td><td class="vsep">+16.6</td><td>5.77</td></tr>
+<tr><td>KF + RIFE</td><td><b>3.53</b>&times;</td><td class="vsep">.0120</td><td><u>.063</u></td><td>28.80</td><td class="vsep">+14.4</td><td>5.64</td></tr>
+<tr class="ours"><td>SliderField (ours)</td><td>3.34&times;</td><td class="vsep"><b>.0079</b></td><td><b>.047</b></td><td><b>31.07</b></td><td class="vsep"><b>+3.0</b></td><td><b>6.00</b></td></tr>
+<tr class="grp"><td colspan="7">GRAG 24-step, 4&times;</td></tr>
+<tr><td>Full slider</td><td>1.00&times;</td><td colspan="3" class="vsep"><i>reference</i></td><td class="vsep">0</td><td>5.93</td></tr>
+<tr><td>FreqCa</td><td>3.78&times;</td><td class="vsep">.0390</td><td>.154</td><td>25.22</td><td class="vsep">+9.3</td><td>5.71</td></tr>
+<tr><td>Fewer steps</td><td>3.78&times;</td><td class="vsep">.0689</td><td>.199</td><td>21.53</td><td class="vsep"><u>+6.4</u></td><td>5.52</td></tr>
+<tr><td>KF + blend</td><td><u>4.00</u>&times;</td><td class="vsep"><u>.0149</u></td><td>.081</td><td><u>29.82</u></td><td class="vsep">+10.6</td><td><u>5.86</u></td></tr>
+<tr><td>KF + RIFE</td><td><b>4.04</b>&times;</td><td class="vsep">.0164</td><td><u>.079</u></td><td>28.75</td><td class="vsep">+13.0</td><td>5.68</td></tr>
+<tr class="ours"><td>SliderField (ours)</td><td>3.94&times;</td><td class="vsep"><b>.0111</b></td><td><b>.057</b></td><td><b>30.89</b></td><td class="vsep"><b>+2.7</b></td><td><b>5.95</b></td></tr>
+<tr class="grp"><td colspan="7">UniSlider 4-step, 3&times;</td></tr>
+<tr><td>Full slider</td><td>1.00&times;</td><td colspan="3" class="vsep"><i>reference</i></td><td class="vsep">0</td><td>6.31</td></tr>
+<tr><td>FreqCa<sup>&dagger;</sup></td><td>1.78&times;</td><td class="vsep">.0183</td><td>.044</td><td>27.39</td><td class="vsep">+4.6</td><td>6.26</td></tr>
+<tr><td>Spectrum<sup>&dagger;</sup></td><td>1.71&times;</td><td class="vsep">.0170</td><td>.042</td><td>28.12</td><td class="vsep">+2.9</td><td>6.26</td></tr>
+<tr><td>Fewer steps</td><td>2.47&times;</td><td class="vsep">.0460</td><td>.109</td><td>23.35</td><td class="vsep">+7.3</td><td>6.06</td></tr>
+<tr><td>KF + blend</td><td><u>2.50</u>&times;</td><td class="vsep"><u>.0023</u></td><td><u>.013</u></td><td><b>39.94</b></td><td class="vsep"><u>+2.0</u></td><td><u>6.27</u></td></tr>
+<tr><td>KF + RIFE</td><td><b>2.84</b>&times;</td><td class="vsep">.0028</td><td>.016</td><td>39.17</td><td class="vsep">+9.0</td><td>6.13</td></tr>
+<tr class="ours"><td>SliderField (ours)</td><td>2.40&times;</td><td class="vsep"><b>.0021</b></td><td><b>.010</b></td><td><u>39.68</u></td><td class="vsep"><b>+1.8</b></td><td><b>6.31</b></td></tr>
+</tbody></table></div>
+<div class="tbl-wrap"><table class="res"><thead><tr><th>Method</th><th>Wall&uarr;</th><th class="vsep">DS&darr;</th><th>Worst&darr;</th><th>PSNR&uarr;</th><th class="vsep">&Delta;Artif.&darr;</th><th>PQ&uarr;</th></tr></thead><tbody>
+<tr class="grp"><td colspan="7">Depth of field, 4&times;</td></tr>
+<tr><td>Full slider</td><td>1.00&times;</td><td colspan="3" class="vsep"><i>reference</i></td><td class="vsep">0<sup>q</sup></td><td>6.10</td></tr>
+<tr><td>Spectrum</td><td>3.44&times;</td><td class="vsep">.0189</td><td>.0236</td><td>29.76</td><td class="vsep"><u>&minus;3.9</u><sup>q</sup></td><td>5.80</td></tr>
+<tr><td>FreqCa</td><td>3.48&times;</td><td class="vsep">.0273</td><td>.0335</td><td>26.96</td><td class="vsep"><b>&minus;7.9</b><sup>q</sup></td><td>5.73</td></tr>
+<tr><td>Fewer steps</td><td>3.65&times;</td><td class="vsep">.2635</td><td>.2751</td><td>19.39</td><td class="vsep">+18.5<sup>q</sup></td><td>5.43</td></tr>
+<tr><td>KF + blend</td><td><u>3.88</u>&times;</td><td class="vsep">.0011</td><td>.0047</td><td>41.66</td><td class="vsep">&minus;1.7<sup>q</sup></td><td>5.94</td></tr>
+<tr><td>KF + RIFE</td><td><b>3.97</b>&times;</td><td class="vsep"><u>.0010</u></td><td><u>.0040</u></td><td><b>42.56</b></td><td class="vsep">+2.8<sup>q</sup></td><td><u>6.01</u></td></tr>
+<tr class="ours"><td>SliderField (ours)</td><td>3.80&times;</td><td class="vsep"><b>.0007</b></td><td><b>.0023</b></td><td><u>41.98</u></td><td class="vsep">&minus;3.4<sup>q</sup></td><td><b>6.19</b></td></tr>
+<tr class="grp"><td colspan="7">Faces, 5&times;</td></tr>
+<tr><td>Full slider</td><td>1.00&times;</td><td colspan="3" class="vsep"><i>reference</i></td><td class="vsep">0</td><td>6.56</td></tr>
+<tr><td>FreqCa</td><td><u>5.09</u>&times;</td><td class="vsep">.1023</td><td>.172</td><td>18.41</td><td class="vsep">+82.1</td><td>4.07</td></tr>
+<tr><td>TaylorSeer</td><td>4.03&times;</td><td class="vsep">.1057</td><td>.170</td><td>18.10</td><td class="vsep">+79.7</td><td>3.98</td></tr>
+<tr><td>Fewer steps</td><td><b>5.14</b>&times;</td><td class="vsep">.0977</td><td>.168</td><td>18.79</td><td class="vsep">+80.1</td><td>4.11</td></tr>
+<tr><td>KF + blend</td><td>4.70&times;</td><td class="vsep">.0149</td><td>.093</td><td><u>27.47</u></td><td class="vsep">+44.3</td><td>5.81</td></tr>
+<tr><td>KF + RIFE</td><td>4.91&times;</td><td class="vsep"><u>.0119</u></td><td><u>.085</u></td><td>27.06</td><td class="vsep"><u>+17.9</u></td><td><u>6.07</u></td></tr>
+<tr class="ours"><td>SliderField (ours)</td><td>4.83&times;</td><td class="vsep"><b>.0068</b></td><td><b>.076</b></td><td><b>28.02</b></td><td class="vsep"><b>+10.2</b></td><td><b>6.50</b></td></tr>
+<tr class="grp"><td colspan="7">Video, 4&times;</td></tr>
+<tr><td>Full slider</td><td>1.00&times;</td><td colspan="3" class="vsep"><i>reference</i></td><td class="vsep">0</td><td>6.31</td></tr>
+<tr><td>LeMiCa</td><td>3.13&times;</td><td class="vsep">.0451</td><td><u>.060</u></td><td>25.47</td><td class="vsep"><b>&minus;4.2</b></td><td><b>6.39</b></td></tr>
+<tr><td>Spectrum</td><td>3.22&times;</td><td class="vsep">.0466</td><td>.068</td><td>25.00</td><td class="vsep"><u>+1.6</u></td><td><u>6.26</u></td></tr>
+<tr><td>KF + blend</td><td>3.31&times;</td><td class="vsep"><b>.0064</b></td><td><b>.022</b></td><td><b>35.20</b></td><td class="vsep">+7.9</td><td>6.20</td></tr>
+<tr><td>KF + RIFE</td><td><b>3.66</b>&times;</td><td class="vsep"><u>.0067</u></td><td><b>.022</b></td><td><u>34.93</u></td><td class="vsep">+10.5</td><td>5.92</td></tr>
+<tr class="ours"><td>SliderField (ours)</td><td><u>3.45</u>&times;</td><td class="vsep">.0082</td><td><b>.022</b></td><td>33.70</td><td class="vsep">+4.2</td><td>6.25</td></tr>
+</tbody></table></div>
+</div>
+<!-- /TABLE:main -->
+  <p class="caption">Speed-ups are nominal (measured: B above). Methods use at most 15% more model calls than ours;
+    <sup>&dagger;</sup> rows cannot reach this budget and, like the full slider, are not ranked. Wall: the full slider's
+    wall-clock time over the method's. DS, Worst: mean / worst-frame DreamSim to the full slider. &Delta;Artif.: artifact rate
+    minus the full slider's (percentage points), judged by a VLM (Gemini 3.1 Pro; <sup>q</sup>: Qwen3-VL-30B). PQ: perceptual
+    quality (0&ndash;10). KF: keyframes; blend: latent blend. Bold and underline: best and second best within a block.</p>
+</section>
+
+<!-- ================================================================ BIBTEX -->
+<section class="container" id="bibtex">
+  <div class="narrow">
+    <h2 class="sec-title">BibTeX</h2>
+    <!-- PLACEHOLDER: replace authors and the arXiv identifier -->
+<pre class="bibtex-box" id="bib"><button type="button" class="bib-copy" id="bibCopy">Copy</button>@article{sliderfield2026,
+  title   = {SliderField: Fast Dense Sliders via Gaussian Random Fields},
+  author  = {Lastname, Firstname and Lastname, Firstname and Lastname, Firstname},
+  journal = {arXiv preprint arXiv:XXXX.XXXXX},
+  year    = {2026}
+}</pre>
+  </div>
+</section>
+
+<!-- ================================================================ CREDITS -->
+<section class="container" id="credits">
+  <div class="narrow">
+    <h2 class="sec-title">Image credits</h2>
+    <ul class="credits">
+      <li><b>Overgrown barn</b> (demo at the top; GRAG 24-step viewer): photograph by Pietro De Grandi on Unsplash
+        (<a href="https://unsplash.com/photos/ziaC0m4Pk5w" target="_blank" rel="noopener">photo ziaC0m4Pk5w</a>), used under the
+        <a href="https://unsplash.com/license" target="_blank" rel="noopener">Unsplash License</a>. The frames shown are edits
+        of it by the slider model. An illustration, not a test slider.</li>
+      <li><b>Smile &times; wrinkles</b> (Faces viewer): photograph
+        &ldquo;<a href="https://www.flickr.com/photos/gillpenney/3966051318/" target="_blank" rel="noopener">Waterfront 26th Sept 2009 073</a>&rdquo;
+        by gill_penney on Flickr, licensed under
+        <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a>, taken from the FFHQ
+        dataset (image 38025; the dataset compilation is released by NVIDIA under
+        <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>).
+        Changes: the frames shown are edits of the photograph by the slider model. An illustration, not a test slider.</li>
+      <li><b>GRAG 8-step, GRAG 24-step and UniSlider 4-step test sliders</b>: input photographs from the MIT-Adobe FiveK dataset,
+        as distributed with the UniSlider benchmark, used under the dataset's research terms; edit instructions from the
+        UniSlider benchmark.</li>
+      <li><b>Synthetic content</b>: the other face grids are synthetic faces generated with FLUX.1-dev; the depth-of-field
+        scenes are generated with FLUX.1-dev and Bokeh Diffusion from PIE-Bench captions; the videos are generated with
+        Wan2.1 and TokenDial.</li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <p>SliderField &middot; Fast Dense Sliders via Gaussian Random Fields</p>
+  </div>
+</footer>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/main.js"></script>
+</body>
+</html>
