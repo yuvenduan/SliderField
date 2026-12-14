@@ -1,18 +1,25 @@
 # SliderField project page
 
 Static project website for *SliderField: Fast Dense Sliders via Gaussian Random Fields*.
-Plain HTML/CSS/JS (Bootstrap 4.6 CSS, Font Awesome 6 and Google Fonts from public CDNs); no build step, no analytics.
+Plain HTML/CSS/JS (Bootstrap 4.6 CSS, Font Awesome 6 and the Inter font from public CDNs); no build step, no analytics.
+
+Page order: header (title, authors, buttons), interactive demo, abstract, method, results (figure and main table),
+BibTeX, image credits.
 
 ```
 index.html             the page
-assets/css/style.css   styles
-assets/js/main.js      teaser demo + interactive comparison viewer
-assets/js/data.js      slider metadata (methods, model calls, DreamSim, strengths, zoom defaults)
+assets/css/style.css   styles (light theme)
+assets/js/main.js      interactive demo (setting tabs, strength sliders, zoom crops, A/B flicker, synced video), nav, BibTeX copy
+assets/js/data.js      demo metadata (settings, one slider per setting, model calls, strengths, zoom defaults)
 assets/img/            paper figures
-assets/sliders/<id>/   one 2x2 WebP per strength (or grid cell): full slider | SliderField / step cache | keyframes + latent blend
-assets/video/<id>/     one 2x2 H.264 clip per strength (Video setting)
+assets/demo/<id>/      one 1x2 sprite per strength, grid cell or clip, at native resolution: full slider | SliderField
+                       (WebP images; H.264 clips for the video slider)
 .nojekyll              serve files as they are (no Jekyll processing)
 ```
+
+The demo shows four sliders, one per tab: UniSlider 4-step, depth of field, faces (two attributes, two strength
+sliders) and video. Each tab compares the full slider with SliderField at the same strength; the comparison with the
+baselines is in the Results section.
 
 ## Preview locally
 
@@ -32,7 +39,7 @@ python3 -m http.server 8000     # then open http://localhost:8000
 3. On GitHub: **Settings → Pages → Build and deployment → Source: Deploy from a branch**, branch **main**, folder **/ (root)**, then **Save**.
 4. After a minute the page is live at `https://<user>.github.io/<repo>/`. All paths are relative, so it also works under a custom domain.
 
-The site is about 145 MB in about 300 files; no file exceeds 2 MB, well within GitHub's limits (100 MB per file, 1 GB per Pages site).
+The site is about 19 MB in under 90 files; no file exceeds 1 MB, well within GitHub's limits (100 MB per file, 1 GB per Pages site).
 
 ## Placeholders to fill once the arXiv identifier is known
 

@@ -31,26 +31,23 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/style.css">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230e1215'/%3E%3Cpath d='M8 2.5L13.5 8L8 13.5L2.5 8Z' fill='%23c9a96a'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3.5' fill='%232463c7'/%3E%3Crect x='3' y='7.25' width='10' height='1.5' rx='.75' fill='%23fff'/%3E%3Ccircle cx='10' cy='8' r='2.4' fill='%23fff'/%3E%3C/svg%3E">
 </head>
 
 <body>
 
-<nav class="navbar sf-nav fixed-top" id="nav">
-  <a class="navbar-brand" href="#top">SliderField</a>
+<nav class="sf-nav" id="nav">
+  <a class="brand" href="#top">SliderField</a>
   <button class="sf-toggler" id="navToggle" aria-label="Menu" aria-expanded="false"><i class="fas fa-bars"></i></button>
-  <div class="sf-menu ml-auto">
-    <ul class="navbar-nav flex-row flex-wrap">
-      <li class="nav-item"><a class="nav-link" href="#demo">Demo</a></li>
-      <li class="nav-item"><a class="nav-link" href="#abstract">Abstract</a></li>
-      <li class="nav-item"><a class="nav-link" href="#method">Method</a></li>
-      <li class="nav-item"><a class="nav-link" href="#viewer">Viewer</a></li>
-      <li class="nav-item"><a class="nav-link" href="#results">Results</a></li>
-      <li class="nav-item"><a class="nav-link" href="#bibtex">BibTeX</a></li>
-    </ul>
-  </div>
+  <ul class="sf-menu">
+    <li><a href="#demo">Demo</a></li>
+    <li><a href="#abstract">Abstract</a></li>
+    <li><a href="#method">Method</a></li>
+    <li><a href="#results">Results</a></li>
+    <li><a href="#bibtex">BibTeX</a></li>
+  </ul>
 </nav>
 
 <header class="container hero text-center" id="top">
@@ -90,52 +87,48 @@
     -->
     <span class="btn btn-resource is-soon" aria-disabled="true" title="The paper will appear on arXiv shortly"><i class="fas fa-file-pdf"></i> Paper (coming soon)</span>
     <span class="btn btn-resource is-soon" aria-disabled="true" title="Code will be released"><i class="fab fa-github"></i> Code (coming soon)</span>
-    <a class="btn btn-resource" href="#viewer"><i class="fas fa-sliders"></i> Interactive results</a>
+    <a class="btn btn-resource" href="#demo"><i class="fas fa-sliders"></i> Demo</a>
   </div>
 </header>
 
-<!-- ================================================================ TEASER -->
-<section class="container teaser" id="demo">
-  <div class="teaser-card" id="teaser">
-    <div class="edit-line"><span class="tag">GRAG 24-step</span> <q>Let ivy, moss and tall grass overgrow the wooden barn and the motorbike.</q></div>
-    <div class="t-compare text-center mb-2">
-      <span class="mini-label d-inline-block mr-2">Right panel:</span>
-      <div class="seg wrap-sm" id="tSeg" role="group" aria-label="Method in the right panel">
-        <button type="button" data-m="sf" class="on">SliderField (ours)</button><button type="button" data-m="cache">Step cache (FreqCa)</button><button type="button" data-m="blend">Keyframes + latent blend</button>
+<!-- ================================================================ DEMO -->
+<section class="container demo-sec" id="demo">
+  <div class="demo" id="demoRoot">
+    <div class="tabs" id="dTabs" role="tablist" aria-label="Setting"></div>
+    <div class="slider-head">
+      <div class="instr" id="dTitle"></div>
+      <div class="setting-note" id="dInfo"></div>
+    </div>
+    <div class="demo-stage" id="dStage">
+      <div class="ctlbar" id="dCtl">
+        <div class="ranges" id="dRanges"></div>
+        <div class="tools">
+          <button type="button" class="toggle" id="dFlicker" aria-pressed="false" title="Alternate the SliderField panel with the full slider"><i class="fas fa-repeat"></i> A/B flicker</button>
+          <span class="tools-lbl">Zoom</span>
+          <div class="seg" id="dZoom" role="group" aria-label="Zoom factor"><button type="button" data-z="1">1&times;</button><button type="button" data-z="2" class="on">2&times;</button><button type="button" data-z="4">4&times;</button></div>
+          <button type="button" class="toggle d-none" id="dPlay" aria-pressed="false"><i class="fas fa-pause"></i> Pause</button>
+          <span class="hint">Click a frame to move the zoom box.</span>
+        </div>
+      </div>
+      <div class="panels">
+        <figure class="panel" data-key="full">
+          <figcaption class="phead"><span class="pname">Full slider</span><span class="pcalls"></span></figcaption>
+          <div class="frame"></div>
+          <canvas class="zoomc" aria-label="Zoomed crop of the full slider"></canvas>
+        </figure>
+        <figure class="panel ours" data-key="sf">
+          <figcaption class="phead"><span class="pname">SliderField (ours)</span><span class="pcalls"></span></figcaption>
+          <div class="frame"></div>
+          <canvas class="zoomc" aria-label="Zoomed crop of SliderField"></canvas>
+        </figure>
       </div>
     </div>
-    <div class="strength-ctl t-strength">
-      <span class="lbl">Edit strength</span>
-      <div class="range-wrap"><input type="range" class="sfr" id="tRange" aria-label="Edit strength"><div class="ticks" id="tTicks"></div></div>
-      <span class="out" id="tOut"></span>
-    </div>
-    <div class="t-grid">
-      <div class="t-col" data-side="left">
-        <div class="t-head"><span class="t-name">Full slider</span><span class="t-calls" data-calls></span></div>
-        <div class="frame" data-frame></div>
-      </div>
-      <div class="t-col" data-side="right">
-        <div class="t-head"><span class="t-name" data-name>SliderField (ours)</span><span class="t-calls" data-calls></span></div>
-        <div class="frame" data-frame></div>
-      </div>
-    </div>
-    <div class="t-grid">
-      <div class="t-under" data-side="left">
-        <div class="callmap-wrap"><div class="mini-label"><span class="nm-long">Model calls: strength &times; denoising step</span><span class="nm-short">Calls: strength &times; step</span></div><canvas class="callmap" data-callmap></canvas></div>
-        <div><div class="mini-label"><span class="nm-long">Crop at native resolution</span><span class="nm-short">Native-pixel crop</span></div><canvas class="zoomc" data-zoom></canvas></div>
-      </div>
-      <div class="t-under" data-side="right">
-        <div class="callmap-wrap"><div class="mini-label"><span class="nm-long">Model calls: strength &times; denoising step</span><span class="nm-short">Calls: strength &times; step</span></div><canvas class="callmap" data-callmap></canvas></div>
-        <div><div class="mini-label"><span class="nm-long">Crop at native resolution</span><span class="nm-short">Native-pixel crop</span></div><canvas class="zoomc" data-zoom></canvas></div>
-      </div>
-    </div>
-    <div class="cm-legend justify-content-center" id="tLegend"></div>
-    <p class="caption mb-2">
-      <b>A dense slider at about 4× fewer model calls.</b> The full slider samples each of the 21 strengths separately, so every
-      cell of the strength-by-step grid costs a network call (two with classifier-free guidance). SliderField samples all
-      frames jointly, runs the network on about a quarter of the cells and predicts the others (orange) with a Gaussian
-      random field, and stays close to the full slider. Switch the right panel to a step cache or to keyframe blending at the same cost;
-      click a frame to move the zoom. Illustration on a stock photo (credits below).
+    <noscript><p class="caption">The interactive demo needs JavaScript.</p></noscript>
+    <p class="caption demo-caption">
+      The full slider samples every strength separately. SliderField samples all frames jointly, runs the network on a
+      third to a fifth of the strength-by-step cells and predicts the rest with a Gaussian random field. Both panels use the
+      same inputs and initial noise; model calls are counted over the whole slider. The crops below the frames show the zoom
+      box with nearest-neighbour upsampling.
     </p>
   </div>
 </section>
@@ -206,43 +199,6 @@
         <i>k</i>&minus;2 to <i>k</i>. (3) Fill: predict each skipped cell as a weighted sum of computed ones. Simplified run on
         a real slider.</p>
     </div>
-  </div>
-</section>
-
-<!-- ================================================================ VIEWER -->
-<section class="container-wide" id="viewer">
-  <h2 class="sec-title">Interactive comparison</h2>
-  <p class="lead-note">Sliders of all six settings at the main speed-up of the paper (test sliders, plus two marked
-    illustrations). Choose a setting and a slider, drag
-    the strength, and compare the full slider with SliderField, the best matched step cache and keyframes + latent blend at
-    the same budget.</p>
-  <div class="viewer" id="vw">
-    <div class="tabs" id="vTabs" role="tablist" aria-label="Setting"></div>
-    <div class="setting-info" id="vInfo"></div>
-    <div class="pills" id="vPills" aria-label="Slider"></div>
-    <div class="slider-title" id="vTitle"></div>
-    <div class="slider-badges" id="vBadges"></div>
-    <div class="ctlbar" id="vCtl">
-      <div id="vRanges"></div>
-      <div class="ctl-tools">
-        <button type="button" class="toggle" id="vFlicker" aria-pressed="false" title="Alternate every panel with the full slider (A/B)"><i class="fas fa-repeat"></i> A/B flicker vs full slider</button>
-        <span>Zoom</span>
-        <div class="seg" id="vZoom" role="group" aria-label="Zoom factor"><button type="button" data-z="1">1&times;</button><button type="button" data-z="2" class="on">2&times;</button><button type="button" data-z="4">4&times;</button></div>
-        <button type="button" class="toggle d-none" id="vPlay" aria-pressed="true"><i class="fas fa-pause"></i> Pause</button>
-        <span class="ml-auto d-none d-md-inline">Click a frame to move the zoom box.</span>
-      </div>
-    </div>
-    <div class="panels" id="vPanels"></div>
-    <noscript><p class="viewer-note">The interactive viewer needs JavaScript.</p></noscript>
-    <p class="viewer-note" id="vNote">
-      All panels show the same strength, generated from the same inputs and initial noise. <b>Model calls</b> count every
-      network evaluation of the whole slider; <b>DreamSim</b> is the mean distance to the full slider over this slider's
-      frames (lower is closer). <span style="color:var(--blend)">&#9670;</span> on the strength axis marks the keyframes that the
-      latent-blend baseline computes in full; between them it blends the keyframes' latents after sampling. The zoom shows the
-      red box with nearest-neighbour upsampling (2&times;: one image pixel = 2&times;2 screen pixels). Frames are stored at
-      native resolution as high-quality WebP (video as H.264), so every panel carries the same mild compression.
-      <span id="vFoot"></span>
-    </p>
   </div>
 </section>
 
@@ -345,23 +301,18 @@
   <div class="narrow">
     <h2 class="sec-title">Image credits</h2>
     <ul class="credits">
-      <li><b>Overgrown barn</b> (demo at the top; GRAG 24-step viewer): photograph by Pietro De Grandi on Unsplash
-        (<a href="https://unsplash.com/photos/ziaC0m4Pk5w" target="_blank" rel="noopener">photo ziaC0m4Pk5w</a>), used under the
-        <a href="https://unsplash.com/license" target="_blank" rel="noopener">Unsplash License</a>. The frames shown are edits
-        of it by the slider model. An illustration, not a test slider.</li>
-      <li><b>Smile &times; wrinkles</b> (Faces viewer): photograph
+      <li><b>UniSlider 4-step</b> (demo, &ldquo;make the scene summer&rdquo;): input photograph from the MIT-Adobe FiveK dataset,
+        as distributed with the UniSlider benchmark, used under the dataset's research terms; edit instruction from the
+        UniSlider benchmark.</li>
+      <li><b>Faces</b> (demo, smile &times; wrinkles): photograph
         &ldquo;<a href="https://www.flickr.com/photos/gillpenney/3966051318/" target="_blank" rel="noopener">Waterfront 26th Sept 2009 073</a>&rdquo;
         by gill_penney on Flickr, licensed under
         <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a>, taken from the FFHQ
         dataset (image 38025; the dataset compilation is released by NVIDIA under
         <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>).
         Changes: the frames shown are edits of the photograph by the slider model. An illustration, not a test slider.</li>
-      <li><b>GRAG 8-step, GRAG 24-step and UniSlider 4-step test sliders</b>: input photographs from the MIT-Adobe FiveK dataset,
-        as distributed with the UniSlider benchmark, used under the dataset's research terms; edit instructions from the
-        UniSlider benchmark.</li>
-      <li><b>Synthetic content</b>: the other face grids are synthetic faces generated with FLUX.1-dev; the depth-of-field
-        scenes are generated with FLUX.1-dev and Bokeh Diffusion from PIE-Bench captions; the videos are generated with
-        Wan2.1 and TokenDial.</li>
+      <li><b>Synthetic content</b>: the depth-of-field scene is generated with FLUX.1-dev and Bokeh Diffusion from a PIE-Bench
+        caption; the video is generated with Wan2.1 and TokenDial.</li>
     </ul>
   </div>
 </section>
