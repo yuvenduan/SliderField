@@ -34,12 +34,12 @@ python3 -m http.server 8000     # then open http://localhost:8000
 
 The site is about 145 MB in about 300 files; no file exceeds 2 MB, well within GitHub's limits (100 MB per file, 1 GB per Pages site).
 
-## Placeholders to fill before publishing
+## Placeholders to fill once the arXiv identifier is known
 
 All are marked with `PLACEHOLDER` comments in `index.html`:
 
-- authors, links and affiliations (the `<!-- AUTHORS -->` block near the top),
-- the arXiv identifier in the **Paper** and **arXiv** buttons,
-- the BibTeX entry (authors, arXiv identifier),
-- optional `citation_author` / `citation_pdf_url` meta tags in `<head>`,
-- the **Code** button (currently disabled, "coming soon"): replace the `<span class="btn btn-resource is-soon">` with a link once the code is public.
+- the **Paper (coming soon)** button: replace it with the **Paper** and **arXiv** links kept in the comment above it,
+- the BibTeX entry (`@article` with the arXiv identifier),
+- the `citation_pdf_url` meta tag in `<head>`,
+- the `noindex` meta tag in `<head>`: remove it,
+- the **Code** button (disabled, "coming soon"): replace the `<span class="btn btn-resource is-soon">` with a link once the code is public.
