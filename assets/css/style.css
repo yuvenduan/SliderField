@@ -119,6 +119,8 @@ img { max-width: 100%; }
 .author-block a { color: #f5efe3; }
 .author-block sup, .affiliation-block sup { color: var(--gold); font-size: .66em; margin-left: 1px; }
 .affiliation-block { margin-bottom: 1.6rem; font-style: italic; font-size: 1.02rem; color: var(--ink-mute); }
+.author-block .nw { white-space: nowrap; }
+.affiliation-block .intern-note { margin-top: .25rem; font-size: .86rem; }
 
 .link-row { margin-bottom: 1.7rem; }
 .btn-resource {
